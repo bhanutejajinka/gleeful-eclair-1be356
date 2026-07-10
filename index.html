@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Line — a live room for everyone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0F14;
+    --surface:#121821;
+    --surface2:#1A222D;
+    --border:#232C38;
+    --text:#DEE6EE;
+    --text-dim:#65717F;
+    --accent:#45D6A0;
+    --accent-dim:#1B4A3B;
+    --accent-soft:#0F2A22;
+    --other:#E8A857;
+    --danger:#E8697A;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+  }
+  .app{
+    width:100%;
+    max-width:460px;
+    height:100vh;
+    max-height:800px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 40px 80px rgba(0,0,0,0.45);
+  }
+  @media (max-width:520px){
+    .app{height:100vh;max-height:none;border-radius:0;border:none;}
+    body{padding:0;}
+  }
+
+  /* ---------- Login screen ---------- */
+  .login{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:40px 32px;
+    overflow-y:auto;
+  }
+  .login-mark{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:3px;
+    color:var(--accent);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .login h1{
+    font-family:'JetBrains Mono',monospace;
+    font-size:26px;
+    font-weight:700;
+    margin:0 0 8px;
+    letter-spacing:-0.5px;
+  }
+  .login p.sub{
+    color:var(--text-dim);
+    font-size:14px;
+    line-height:1.6;
+    margin:0 0 32px;
+  }
+  .field{
+    margin-bottom:18px;
+  }
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:8px;
+  }
+  .field input{
+    width:100%;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:13px 14px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  .field input:focus{border-color:var(--accent);}
+  .field input::placeholder{color:var(--text-dim);}
+  .field-row{
+    display:flex;
+    gap:10px;
+    align-items:stretch;
+  }
+  .field-row .field{flex:1;margin-bottom:0;}
+  .roll-btn{
+    flex-shrink:0;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    color:var(--text-dim);
+    border-radius:8px;
+    padding:0 14px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:16px;
+    cursor:pointer;
+    margin-top:26px;
+    height:44px;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .roll-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .join-btn{
+    width:100%;
+    background:var(--accent);
+    color:#04140F;
+    border:none;
+    border-radius:8px;
+    padding:14px;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    cursor:pointer;
+    margin-top:22px;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .join-btn:hover{opacity:0.9;}
+  .join-btn:active{transform:scale(0.98);}
+  .login-note{
+    margin-top:24px;
+    font-size:12px;
+    color:var(--text-dim);
+    line-height:1.6;
+    border-top:1px solid var(--border);
+    padding-top:16px;
+  }
+  .login-err{
+    color:var(--danger);
+    font-size:13px;
+    margin:14px 0 0;
+    min-height:16px;
+  }
+
+  /* ---------- Chat screen ---------- */
+  .chat{
+    flex:1;
+    display:none;
+    flex-direction:column;
+    min-height:0;
+  }
+  .chat-header{
+    padding:14px 20px 12px;
+    border-bottom:1px solid var(--border);
+    background:var(--surface);
+    flex-shrink:0;
+  }
+  .header-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .room-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+  }
+  .room-tag .room-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .copy-btn{
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text-dim);
+    border-radius:6px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    padding:3px 7px;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .live-wire{
+    height:2px;
+    background:var(--border);
+    border-radius:2px;
+    margin-top:12px;
+    position:relative;
+    overflow:hidden;
+  }
+  .live-wire .pulse{
+    position:absolute;
+    top:0;left:-20%;
+    width:20%;height:100%;
+    background:linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity:0;
+  }
+  .live-wire.firing .pulse{
+    animation:travel 0.9s ease-out;
+  }
+  @keyframes travel{
+    0%{left:-20%;opacity:1;}
+    85%{opacity:1;}
+    100%{left:100%;opacity:0;}
+  }
+  .presence-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:12px;
+  }
+  .presence-pill{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:4px 10px 4px 6px;
+  }
+  .presence-pill.me{
+    color:#CFF5E4;
+    border-color:var(--accent-dim);
+    background:var(--accent-soft);
+  }
+  .presence-dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--other);
+    flex-shrink:0;
+  }
+  .presence-pill.me .presence-dot{background:var(--accent);}
+  .presence-empty{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:12px;
+  }
+
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    padding:18px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .msg-row{display:flex;flex-direction:column;max-width:78%;margin-top:8px;}
+  .msg-row.mine{align-self:flex-end;align-items:flex-end;}
+  .msg-row.theirs{align-self:flex-start;align-items:flex-start;}
+  .sender-name{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:var(--other);
+    margin:0 6px 3px;
+    letter-spacing:0.5px;
+  }
+  .bubble{
+    padding:10px 13px;
+    border-radius:14px;
+    font-size:14.5px;
+    line-height:1.5;
+    word-wrap:break-word;
+    white-space:pre-wrap;
+  }
+  .mine .bubble{
+    background:var(--accent-soft);
+    border:1px solid var(--accent-dim);
+    color:#CFF5E4;
+    border-bottom-right-radius:4px;
+  }
+  .theirs .bubble{
+    background:var(--surface2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-bottom-left-radius:4px;
+  }
+  .meta-line{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:var(--text-dim);
+    margin:2px 6px 0;
+  }
+  .empty-state{
+    margin:auto;
+    text-align:center;
+    color:var(--text-dim);
+    font-size:13px;
+    padding:0 30px;
+    line-height:1.6;
+  }
+  .empty-state .ti{font-size:22px;display:block;margin:0 auto 10px;color:var(--border);}
+
+  .composer{
+    border-top:1px solid var(--border);
+    padding:14px 16px;
+    display:flex;
+    gap:10px;
+    align-items:flex-end;
+    flex-shrink:0;
+    background:var(--surface);
+  }
+  .composer textarea{
+    flex:1;
+    resize:none;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    padding:11px 13px;
+    outline:none;
+    max-height:100px;
+    line-height:1.4;
+  }
+  .composer textarea:focus{border-color:var(--accent);}
+  .send-btn{
+    background:var(--accent);
+    border:none;
+    color:#04140F;
+    width:40px;height:40px;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    font-size:17px;
+    transition:transform .12s ease;
+  }
+  .send-btn:active{transform:scale(0.92);}
+  .leave-link{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:var(--text-dim);
+    text-decoration:none;
+    cursor:pointer;
+    background:none;
+    border:none;
+    padding:0;
+  }
+  .leave-link:hover{color:var(--danger);}
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="login" id="loginScreen">
+    <div class="login-mark">&#9679;&#9476;&#9679; the line</div>
+    <h1>A live room for everyone.</h1>
+    <p class="sub">Pick a room code and share it with whoever you want in the conversation. Anyone who opens this page with the same code lands in the same live room — no limit on how many.</p>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="roomInput">Room code</label>
+        <input id="roomInput" type="text" placeholder="e.g. maple-quiet-42" autocomplete="off" />
+      </div>
+      <button class="roll-btn" id="rollBtn" type="button" title="Generate a room code">&#8635;</button>
+    </div>
+    <div class="field" style="margin-top:18px;">
+      <label for="nameInput">Your name</label>
+      <input id="nameInput" type="text" placeholder="what should others see" autocomplete="off" />
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="join-btn" id="joinBtn">Connect the line</button>
+
+    <div class="login-note">Messages and names are stored under your room code and visible to anyone who has it — don't reuse a code you use elsewhere, and share it only with people you want in the room.</div>
+  </div>
+
+  <div class="chat" id="chatScreen">
+    <div class="chat-header">
+      <div class="header-top">
+        <div class="room-tag">
+          <span>room:</span><span class="room-name" id="roomTag"></span>
+        </div>
+        <button class="copy-btn" id="copyBtn" type="button">copy code</button>
+      </div>
+      <div class="live-wire" id="wire"><div class="pulse"></div></div>
+      <div class="presence-row" id="presenceRow"></div>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="empty-state" id="emptyState">
+        <i class="ti"></i>
+        Nothing on the wire yet.<br>Send the first line.
+      </div>
+    </div>
+
+    <div class="composer">
+      <textarea id="msgInput" rows="1" placeholder="Type a message&hellip;"></textarea>
+      <button class="send-btn" id="sendBtn" aria-label="Send">&#8593;</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  let ROOM = null;
+  let ME = null;
+  let lastCount = 0;
+  let pollTimer = null;
+  let heartbeatTimer = null;
+  let onlineKey = '';
+
+  const ACTIVE_WINDOW_MS = 9000;
+  const HEARTBEAT_MS = 3000;
+  const POLL_MS = 1500;
+
+  const loginScreen = document.getElementById('loginScreen');
+  const chatScreen = document.getElementById('chatScreen');
+  const roomInput = document.getElementById('roomInput');
+  const nameInput = document.getElementById('nameInput');
+  const joinBtn = document.getElementById('joinBtn');
+  const rollBtn = document.getElementById('rollBtn');
+  const loginErr = document.getElementById('loginErr');
+  const messagesEl = document.getElementById('messages');
+  const emptyState = document.getElementById('emptyState');
+  const msgInput = document.getElementById('msgInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const wire = document.getElementById('wire');
+  const roomTag = document.getElementById('roomTag');
+  const copyBtn = document.getElementById('copyBtn');
+  const presenceRow = document.getElementById('presenceRow');
+
+  function slug(s){
+    return s.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'').slice(0,60);
+  }
+
+  const WORDS_A = ['maple','ember','quiet','amber','coral','cobalt','still','violet','copper','misty','plain','wander'];
+  const WORDS_B = ['harbor','signal','meadow','ridge','current','lantern','field','orbit','hollow','thread','canyon','wire'];
+  function randomRoom(){
+    const a = WORDS_A[Math.floor(Math.random()*WORDS_A.length)];
+    const b = WORDS_B[Math.floor(Math.random()*WORDS_B.length)];
+    const n = Math.floor(Math.random()*90)+10;
+    return a+'-'+b+'-'+n;
+  }
+  rollBtn.addEventListener('click', () => {
+    roomInput.value = randomRoom();
+    roomInput.focus();
+  });
+
+  async function loadThread(){
+    try{
+      const res = await window.storage.get('room:'+ROOM+':messages', true);
+      return res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      return [];
+    }
+  }
+
+  async function saveThread(list){
+    try{
+      await window.storage.set('room:'+ROOM+':messages', JSON.stringify(list), true);
+    }catch(e){
+      console.error('storage error', e);
+    }
+  }
+
+  let CLIENT_ID = null;
+
+  function makeClientId(){
+    return Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+  }
+
+  // Each person writes ONLY to their own key, so two people heartbeating
+  // at the same moment can never overwrite each other's presence.
+  async function loadPresence(){
+    const out = {};
+    try{
+      const listRes = await window.storage.list('room:'+ROOM+':presence:', true);
+      const keys = (listRes && listRes.keys) ? listRes.keys : [];
+      for(const k of keys){
+        try{
+          const res = await window.storage.get(k, true);
+          if(res && res.value){
+            const parsed = JSON.parse(res.value);
+            if(parsed && parsed.name && parsed.time){
+              out[k] = parsed;
+            }
+          }
+        }catch(e){ /* skip unreadable/expired key */ }
+      }
+    }catch(e){ /* no presence yet */ }
+    return out;
+  }
+
+  async function heartbeat(){
+    try{
+      await window.storage.set('room:'+ROOM+':presence:'+CLIENT_ID, JSON.stringify({name: ME, time: Date.now()}), true);
+    }catch(e){ /* ignore, will retry next tick */ }
+    return await loadPresence();
+  }
+
+  function renderPresence(map){
+    const now = Date.now();
+    const names = Object.values(map)
+      .filter(entry => now - entry.time < ACTIVE_WINDOW_MS)
+      .map(entry => entry.name);
+    if(!names.includes(ME)) names.push(ME);
+    names.sort((a,b) => (a===ME?-1:0) - (b===ME?-1:0));
+    const key = names.slice().sort().join('|');
+    if(key === onlineKey) return;
+    onlineKey = key;
+    presenceRow.innerHTML = '';
+    names.forEach(n => {
+      const pill = document.createElement('div');
+      pill.className = 'presence-pill' + (n === ME ? ' me' : '');
+      const dot = document.createElement('div');
+      dot.className = 'presence-dot';
+      pill.appendChild(dot);
+      const label = document.createElement('span');
+      label.textContent = n === ME ? n + ' (you)' : n;
+      pill.appendChild(label);
+      presenceRow.appendChild(pill);
+    });
+  }
+
+  function renderMessages(list){
+    if(list.length === 0){
+      messagesEl.innerHTML = '';
+      messagesEl.appendChild(emptyState);
+      return;
+    }
+    messagesEl.innerHTML = '';
+    let lastSender = null;
+    list.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (m.sender === ME ? 'mine' : 'theirs');
+      if(m.sender !== ME && m.sender !== lastSender){
+        const nameTag = document.createElement('div');
+        nameTag.className = 'sender-name';
+        nameTag.textContent = m.sender;
+        row.appendChild(nameTag);
+      }
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = m.text;
+      row.appendChild(bubble);
+      const meta = document.createElement('div');
+      meta.className = 'meta-line';
+      const t = new Date(m.time);
+      const hh = t.getHours().toString().padStart(2,'0');
+      const mm = t.getMinutes().toString().padStart(2,'0');
+      meta.textContent = hh + ':' + mm;
+      row.appendChild(meta);
+      messagesEl.appendChild(row);
+      lastSender = m.sender;
+    });
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function fireWire(){
+    wire.classList.remove('firing');
+    void wire.offsetWidth;
+    wire.classList.add('firing');
+  }
+
+  async function poll(){
+    const list = await loadThread();
+    if(list.length !== lastCount){
+      const grew = list.length > lastCount;
+      lastCount = list.length;
+      renderMessages(list);
+      if(grew) fireWire();
+    }
+    const map = await loadPresence();
+    renderPresence(map);
+  }
+
+  async function sendMessage(){
+    const text = msgInput.value.trim();
+    if(!text) return;
+    msgInput.value = '';
+    msgInput.style.height = 'auto';
+    const list = await loadThread();
+    list.push({sender: ME, text: text, time: Date.now()});
+    await saveThread(list);
+    lastCount = list.length;
+    renderMessages(list);
+    fireWire();
+  }
+
+  joinBtn.addEventListener('click', async () => {
+    const r = slug(roomInput.value);
+    const n = nameInput.value.trim().slice(0,24);
+    if(!r || !n){
+      loginErr.textContent = 'Enter both a room code and your name.';
+      return;
+    }
+    loginErr.textContent = '';
+    ROOM = r;
+    ME = n;
+    CLIENT_ID = makeClientId();
+    roomTag.textContent = r;
+    loginScreen.style.display = 'none';
+    chatScreen.style.display = 'flex';
+
+    const map = await heartbeat();
+    renderPresence(map);
+    const list = await loadThread();
+    lastCount = list.length;
+    renderMessages(list);
+
+    pollTimer = setInterval(poll, POLL_MS);
+    heartbeatTimer = setInterval(heartbeat, HEARTBEAT_MS);
+    msgInput.focus();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    try{
+      await navigator.clipboard.writeText(ROOM);
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'copied';
+      setTimeout(() => { copyBtn.textContent = orig; }, 1200);
+    }catch(e){}
+  });
+
+  [roomInput, nameInput].forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if(e.key === 'Enter') joinBtn.click();
+    });
+  });
+
+  sendBtn.addEventListener('click', sendMessage);
+  msgInput.addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+  msgInput.addEventListener('input', () => {
+    msgInput.style.height = 'auto';
+    msgInput.style.height = Math.min(msgInput.scrollHeight, 100) + 'px';
+  });
+})();
+</script>
+</body>
+</html>
