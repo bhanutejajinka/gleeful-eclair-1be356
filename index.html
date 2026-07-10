@@ -495,33 +495,55 @@
     return Math.random().toString(36).slice(2,10) + Date.now().toString(36);
   }
 
-  // Each person writes ONLY to their own key, so two people heartbeating
-  // at the same moment can never overwrite each other's presence.
-  async function loadPresence(){
-    const out = {};
+  function rosterKey(){ return 'room:'+ROOM+':roster'; }
+  function presenceKey(id){ return 'room:'+ROOM+':presence:'+id; }
+
+  // Roster is a small append-only list of every client id that has ever
+  // joined this room. We read it and re-add ourselves on every heartbeat,
+  // so even if a rare write collision drops our entry once, the next
+  // heartbeat (a few seconds later) heals it.
+  async function ensureOnRoster(){
+    let roster = [];
     try{
-      const listRes = await window.storage.list('room:'+ROOM+':presence:', true);
-      const keys = (listRes && listRes.keys) ? listRes.keys : [];
-      for(const k of keys){
-        try{
-          const res = await window.storage.get(k, true);
-          if(res && res.value){
-            const parsed = JSON.parse(res.value);
-            if(parsed && parsed.name && parsed.time){
-              out[k] = parsed;
-            }
+      const res = await window.storage.get(rosterKey(), true);
+      roster = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      roster = [];
+    }
+    if(!roster.includes(CLIENT_ID)){
+      roster.push(CLIENT_ID);
+      try{
+        await window.storage.set(rosterKey(), JSON.stringify(roster), true);
+      }catch(e){ /* will retry next heartbeat */ }
+    }
+    return roster;
+  }
+
+  // Rather than asking storage to "list" everyone (which can lag behind
+  // writes), we know every id from the roster and fetch each one's
+  // presence entry directly with get() — a much more reliable read.
+  async function loadPresence(roster){
+    const out = {};
+    for(const id of roster){
+      try{
+        const res = await window.storage.get(presenceKey(id), true);
+        if(res && res.value){
+          const parsed = JSON.parse(res.value);
+          if(parsed && parsed.name && parsed.time){
+            out[id] = parsed;
           }
-        }catch(e){ /* skip unreadable/expired key */ }
-      }
-    }catch(e){ /* no presence yet */ }
+        }
+      }catch(e){ /* not online / expired, skip */ }
+    }
     return out;
   }
 
   async function heartbeat(){
     try{
-      await window.storage.set('room:'+ROOM+':presence:'+CLIENT_ID, JSON.stringify({name: ME, time: Date.now()}), true);
+      await window.storage.set(presenceKey(CLIENT_ID), JSON.stringify({name: ME, time: Date.now()}), true);
     }catch(e){ /* ignore, will retry next tick */ }
-    return await loadPresence();
+    const roster = await ensureOnRoster();
+    return await loadPresence(roster);
   }
 
   function renderPresence(map){
@@ -596,7 +618,8 @@
       renderMessages(list);
       if(grew) fireWire();
     }
-    const map = await loadPresence();
+    const roster = await ensureOnRoster();
+    const map = await loadPresence(roster);
     renderPresence(map);
   }
 
